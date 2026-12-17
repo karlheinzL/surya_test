@@ -31,7 +31,11 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
 
-          # Pastikan Clang bisa dijalankan dengan normal
+          # --- GANTI NAMA DI SINI (Jangan pakai spasi) ---
+          export KBUILD_BUILD_USER="karlheinzL"       # <-- Ganti di sini (nama pembuat)
+          export KBUILD_BUILD_HOST="SuryaBuild"       # <-- Ganti di sini (nama host/mesin)
+          sed -i 's/CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-Karlheinz-v1"/' arch/arm64/configs/surya-perf_defconfig # <-- Ganti di sini (wajib diawali tanda -)
+
           clang --version
 
           make O=out ARCH=arm64 surya-perf_defconfig
@@ -49,15 +53,30 @@ jobs:
             OBJDUMP=llvm-objdump \
             STRIP=llvm-strip
 
-      - name: 5. Cek File Hasil Compile
+      - name: 5. Bungkus dengan AnyKernel3
         run: |
           ls -lh out/arch/arm64/boot/
+          git clone --depth=1 https://github.com/karlheinzL/AnyKernel3.git AnyKernel3
 
-      - name: 6. Simpan Hasil Compile (Artifact)
+          if [ -f out/arch/arm64/boot/Image.gz-dtb ]; then
+            cp out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          elif [ -f out/arch/arm64/boot/Image.gz ]; then
+            cp out/arch/arm64/boot/Image.gz AnyKernel3/
+          fi
+
+          if [ -f out/arch/arm64/boot/dtb.img ]; then
+            cp out/arch/arm64/boot/dtb.img AnyKernel3/
+          fi
+
+          if [ -f out/arch/arm64/boot/dtbo.img ]; then
+            cp out/arch/arm64/boot/dtbo.img AnyKernel3/
+          fi
+
+          cd AnyKernel3
+          zip -r9 ../Karlheinz-Kernel-v1-Surya.zip * -x .git README.md *placeholder # <-- Ganti nama file zip di sini
+
+      - name: 6. Upload Zip Siap Flash (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-surya-v8-raw
-          path: |
-            out/arch/arm64/boot/Image*
-            out/arch/arm64/boot/dtb*
-            out/arch/arm64/boot/dtbo*
+          name: Karlheinz-Kernel-v1-Surya-Flashable
+          path: Karlheinz-Kernel-v1-Surya.zip # <-- Pastikan sama persis dengan nama zip di atas
