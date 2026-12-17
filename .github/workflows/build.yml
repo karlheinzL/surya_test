@@ -38,10 +38,10 @@ jobs:
         run: |
           set -o pipefail
           export ARCH=arm64
-          export KBUILD_BUILD_USER="surya-ksun"
-          export KBUILD_BUILD_HOST="GitHub-Actions"
+          export KBUILD_BUILD_USER="Uzbekk"
+          export KBUILD_BUILD_HOST="KarlheinzL"
           export PATH="$HOME/deps/gcc64/bin:$HOME/deps/gcc32/bin:$PATH"
-
+          sed -i 's/CONFIG_LOCALVERSION=.*/CONFIG_LOCALVERSION="-KarlHeinzL"/' arch/arm64/configs/surya-perf_defconfig
           make O=out ARCH=arm64 surya-perf_defconfig
           make -j$(nproc --all) O=out \
             ARCH=arm64 \
