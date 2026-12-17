@@ -8,9 +8,11 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-      - name: 1. Ambil Source Kernel
+      - name: 1. Ambil Source Kernel (StormBreaker v8)
         uses: actions/checkout@v4
         with:
+          repository: stormbreaker-project/kernel_xiaomi_surya
+          ref: v8
           fetch-depth: 1
 
       - name: 2. Install Paket Pendukung
@@ -29,12 +31,16 @@ jobs:
           export ARCH=arm64
           export SUBARCH=arm64
 
-          # Ganti jadi vendor/surya_defconfig kalau file-nya ada di folder vendor
+          # Pastikan Clang bisa dijalankan dengan normal
+          clang --version
+
           make O=out ARCH=arm64 surya_defconfig
 
           make -j$(nproc --all) O=out \
             ARCH=arm64 \
             CC=clang \
+            LD=ld.lld \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
             CROSS_COMPILE=aarch64-linux-gnu- \
             CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
             AR=llvm-ar \
@@ -50,7 +56,7 @@ jobs:
       - name: 6. Simpan Hasil Compile (Artifact)
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-surya-raw
+          name: kernel-surya-v8-raw
           path: |
             out/arch/arm64/boot/Image*
             out/arch/arm64/boot/dtb*
