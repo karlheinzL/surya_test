@@ -1,0 +1,78 @@
+name: Build StormBreaker v8 KSUN (surya)
+
+on:
+  push:
+    branches:
+      - v8-ksun
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cpio curl flex git libelf-dev libfl-dev libssl-dev python3 wget zip zstd
+
+      - name: Clone toolchains & AnyKernel3
+        run: |
+          mkdir -p "$HOME/deps"
+          git clone --depth=1 https://github.com/mvaisakh/gcc-arm64 -b gcc-master "$HOME/deps/gcc64"
+          git clone --depth=1 https://github.com/mvaisakh/gcc-arm -b gcc-master "$HOME/deps/gcc32"
+          git clone --depth=1 https://github.com/stormbreaker-project/AnyKernel3 -b surya "$HOME/deps/AnyKernel"
+          git clone --depth=1 https://android.googlesource.com/platform/system/libufdt "$HOME/deps/libufdt"
+
+      - name: Compile Kernel
+        shell: bash
+        run: |
+          set -o pipefail
+          export ARCH=arm64
+          export KBUILD_BUILD_USER="surya-ksun"
+          export KBUILD_BUILD_HOST="GitHub-Actions"
+          export PATH="$HOME/deps/gcc64/bin:$HOME/deps/gcc32/bin:$PATH"
+
+          make O=out ARCH=arm64 surya-perf_defconfig
+          make -j$(nproc --all) O=out \
+            ARCH=arm64 \
+            CROSS_COMPILE_ARM32=arm-eabi- \
+            CROSS_COMPILE=aarch64-elf- \
+            AR=aarch64-elf-ar \
+            OBJDUMP=aarch64-elf-objdump \
+            STRIP=aarch64-elf-strip \
+            KSU_VERSION_OVERRIDE=33327 \
+            KSU_VERSION_TAG_OVERRIDE=v3.4.0-legacy \
+            2>&1 | tee build.log
+
+      - name: Build dtbo.img & Package AnyKernel3 Zip
+        run: |
+          python3 "$HOME/deps/libufdt/utils/src/mkdtboimg.py" \
+            create "out/arch/arm64/boot/dtbo.img" \
+            --page_size=4096 \
+            out/arch/arm64/boot/dts/qcom/*.dtbo
+
+          cp out/arch/arm64/boot/Image.gz-dtb "$HOME/deps/AnyKernel/"
+          cp out/arch/arm64/boot/dtbo.img "$HOME/deps/AnyKernel/"
+
+          TANGGAL=$(date +"%Y%m%d-%H%M")
+          ZIP_NAME="surya-Stormbreaker-v8-KSUN-${TANGGAL}.zip"
+          cd "$HOME/deps/AnyKernel"
+          zip -r9 "$GITHUB_WORKSPACE/${ZIP_NAME}" * -x .git README.md '*placeholder'
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+
+      - name: Upload Flashable Kernel Zip
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surya-Stormbreaker-v8-KSUN
+          path: surya-Stormbreaker-v8-KSUN-*.zip
