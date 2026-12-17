@@ -25,7 +25,11 @@ jobs:
           git clone --depth=1 https://github.com/mvaisakh/gcc-arm -b gcc-master "$HOME/deps/gcc32"
           git clone --depth=1 https://github.com/stormbreaker-project/AnyKernel3 -b surya "$HOME/deps/AnyKernel"
           git clone --depth=1 https://android.googlesource.com/platform/system/libufdt "$HOME/deps/libufdt"
-
+      - name: Setup KernelSU-Next
+        run: |
+          cp KernelSU-Next/kernel/setup.sh /tmp/ksu_setup.sh
+          rm -rf KernelSU-Next drivers/kernelsu
+          bash /tmp/ksu_setup.sh v3.4.0-legacy
       - name: Compile Kernel
         shell: bash
         run: |
