@@ -1,0 +1,57 @@
+name: Build Kernel Surya
+
+on:
+  workflow_dispatch:
+
+jobs:
+  compile:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: 1. Ambil Source Kernel
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: 2. Install Paket Pendukung
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential cpio curl flex \
+            libelf-dev libssl-dev python3 zip zstd lld
+
+      - name: 3. Download Proton Clang
+        run: |
+          git clone --depth=1 https://github.com/kdrag0n/proton-clang.git clang
+
+      - name: 4. Compile Kernel
+        run: |
+          export PATH="$PWD/clang/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+
+          # Ganti jadi vendor/surya_defconfig kalau file-nya ada di folder vendor
+          make O=out ARCH=arm64 surya_defconfig
+
+          make -j$(nproc --all) O=out \
+            ARCH=arm64 \
+            CC=clang \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+            AR=llvm-ar \
+            NM=llvm-nm \
+            OBJCOPY=llvm-objcopy \
+            OBJDUMP=llvm-objdump \
+            STRIP=llvm-strip
+
+      - name: 5. Cek File Hasil Compile
+        run: |
+          ls -lh out/arch/arm64/boot/
+
+      - name: 6. Simpan Hasil Compile (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: kernel-surya-raw
+          path: |
+            out/arch/arm64/boot/Image*
+            out/arch/arm64/boot/dtb*
+            out/arch/arm64/boot/dtbo*
