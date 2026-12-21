@@ -63,11 +63,23 @@ jobs:
 
           cp out/arch/arm64/boot/Image.gz-dtb "$HOME/deps/AnyKernel/"
           cp out/arch/arm64/boot/dtbo.img "$HOME/deps/AnyKernel/"
-
-          TANGGAL=$(date +"%Y%m%d-%H%M")
-          ZIP_NAME="surya-KarlheinzL-WGX-KSUN-${TANGGAL}.zip"
-          cd "$HOME/deps/AnyKernel"
-          zip -r9 "$GITHUB_WORKSPACE/${ZIP_NAME}" * -x .git README.md '*placeholder'
+          sed -i 's/^[[:space:]]*kernel\.string=.*/kernel.string=KarlheinzL Kernel/' "$HOME/deps/AnyKernel/anykernel.sh"
+          sed -i '/ui_print/ s/stormbreaker/KarlheinzL/ig' "$HOME/deps/AnyKernel/anykernel.sh"
+          cat << 'EOF' > "$HOME/deps/AnyKernel/banner"
+          ==================================================
+          _  __           _  _          _             _    
+          | |/ /  __ _ _ _| || |_   ___ (_) _ _   ___ | |   
+          | ' <  / _` | '_| || ' \ / -_)| || ' \   /  | |__ 
+          |_|\_\ \__,_|_| |_||_||_|\___||_||_||_| /__ |____|
+               Dear WGX SOCIETY (surya) | Linux 4.14       
+          ==================================================
+          EOF
+          echo "v1.0" > "$HOME/deps/AnyKernel/version"
+          grep -n "kernel\.string" "$HOME/deps/AnyKernel/anykernel.sh" || true
+            TANGGAL=$(date +"%Y%m%d-%H%M")
+            ZIP_NAME="surya-KarlheinzL-WGX-KSUN-${TANGGAL}.zip"
+            cd "$HOME/deps/AnyKernel"
+            zip -r9 "$GITHUB_WORKSPACE/${ZIP_NAME}" * -x .git README.md '*placeholder'
 
       - name: Upload Build Log
         if: always()
@@ -82,4 +94,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: surya-KarlheinzL-WGX-KSUN
-          path: surya-KArlheinzL-WGX-KSUN-*.zip
+          path: surya-KarlheinzL-WGX-KSUN-*.zip
