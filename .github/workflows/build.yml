@@ -1,4 +1,4 @@
-name: Build StormBreaker v8 KSUN (surya)
+name: Build KarlHeinzL WGX KSUN (surya)
 
 on:
   push:
@@ -65,7 +65,7 @@ jobs:
           cp out/arch/arm64/boot/dtbo.img "$HOME/deps/AnyKernel/"
 
           TANGGAL=$(date +"%Y%m%d-%H%M")
-          ZIP_NAME="surya-Stormbreaker-v8-KSUN-${TANGGAL}.zip"
+          ZIP_NAME="surya-KarlheinzL-WGX-KSUN-${TANGGAL}.zip"
           cd "$HOME/deps/AnyKernel"
           zip -r9 "$GITHUB_WORKSPACE/${ZIP_NAME}" * -x .git README.md '*placeholder'
 
@@ -81,5 +81,5 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: surya-Stormbreaker-v8-KSUN
-          path: surya-Stormbreaker-v8-KSUN-*.zip
+          name: surya-KarlheinzL-WGX-KSUN
+          path: surya-KArlheinzL-WGX-KSUN-*.zip
