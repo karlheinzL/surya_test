@@ -23,7 +23,7 @@ jobs:
           mkdir -p "$HOME/deps"
           git clone --depth=1 https://github.com/mvaisakh/gcc-arm64 -b gcc-master "$HOME/deps/gcc64"
           git clone --depth=1 https://github.com/mvaisakh/gcc-arm -b gcc-master "$HOME/deps/gcc32"
-          git clone --depth=1 https://github.com/stormbreaker-project/AnyKernel3 -b surya "$HOME/deps/AnyKernel"
+          git clone --depth=1 https://github.com/karlheinzL/AnyKernel3 "$HOME/deps/AnyKernel"
           git clone --depth=1 https://android.googlesource.com/platform/system/libufdt "$HOME/deps/libufdt"
       - name: Setup KernelSU-Next
         run: |
@@ -63,8 +63,6 @@ jobs:
 
           cp out/arch/arm64/boot/Image.gz-dtb "$HOME/deps/AnyKernel/"
           cp out/arch/arm64/boot/dtbo.img "$HOME/deps/AnyKernel/"
-          sed -i 's/^[[:space:]]*kernel\.string=.*/kernel.string=KarlheinzL Kernel/' "$HOME/deps/AnyKernel/anykernel.sh"
-          sed -i '/ui_print/ s/stormbreaker/KarlheinzL/ig' "$HOME/deps/AnyKernel/anykernel.sh"
           cat << 'EOF' > "$HOME/deps/AnyKernel/banner"
           ==================================================
           _  __           _  _          _             _    
