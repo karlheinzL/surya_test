@@ -36,6 +36,39 @@ jobs:
           python3 -c 'p="include/linux/string.h"; s=open(p).read(); idx=s.rfind("#endif"); open(p,"w").write(s[:idx]+"\nstatic inline ssize_t strscpy_pad(char *d, const char *src, size_t c) { ssize_t w = strscpy(d, src, c); if (w >= 0 && (size_t)w < c - 1) memset(d + w + 1, 0, c - w - 1); return w; }\n"+s[idx:]) if "strscpy_pad" not in s else None'
           if [ -f drivers/kernelsu/supercall/dispatch.c ]; then sed -i '0,/#include <linux\//{s|#include <linux/|#include <linux/sched/task.h>\n#include <linux/|}' drivers/kernelsu/supercall/dispatch.c; fi
           if [ -f drivers/kernelsu/policy/uid_policy.c ]; then sed -i -e 's/\b__poll_t\b/unsigned int/g' -e 's/\bEPOLLIN\b/POLLIN/g' -e 's/\bEPOLLRDNORM\b/POLLRDNORM/g' drivers/kernelsu/policy/uid_policy.c; fi
+          python3 - << 'EOF'
+          import re, sys
+
+          p = "drivers/kernelsu/manager/apk_sign.c"
+          s = open(p).read()
+          bakasu_size = "0x377"
+          bakasu_hash = "d3469712b6214462764a1d8d3e5cbe1d6819a0b629791b9f4101867821f1df64"
+
+          # Pola 1: pemanggilan langsung check_v2_signature
+          n, c = re.subn(
+              r"check_v2_signature\(([^,]+),\s*EXPECTED_MANAGER_SIZE,\s*EXPECTED_MANAGER_HASH\)",
+              rf'(check_v2_signature(\1, EXPECTED_MANAGER_SIZE, EXPECTED_MANAGER_HASH) || check_v2_signature(\1, {bakasu_size}, "{bakasu_hash}"))',
+              s,
+          )
+
+          # Pola 2: array struct signature
+          if c == 0:
+              n, c = re.subn(
+                  r"\{\s*EXPECTED_MANAGER_SIZE\s*,\s*EXPECTED_MANAGER_HASH\s*\}",
+                  rf'{{ EXPECTED_MANAGER_SIZE, EXPECTED_MANAGER_HASH }}, {{ {bakasu_size}, "{bakasu_hash}" }}',
+                  s,
+              )
+
+          if c == 0:
+              print("Pattern tidak cocok! Isi sekitar EXPECTED_MANAGER di apk_sign.c:")
+              for i, line in enumerate(s.splitlines(), 1):
+                  if "EXPECTED_MANAGER" in line or "check_v2_signature" in line:
+                      print(f"{i}: {line}")
+              sys.exit(1)
+
+          open(p, "w").write(n)
+          print(f"Patched BakaSU multi-manager OK ({c} match)")
+          EOF
 
       - name: Compile Kernel
         shell: bash
