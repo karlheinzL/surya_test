@@ -27,6 +27,7 @@ jobs:
           git clone --depth=1 https://github.com/mvaisakh/gcc-arm -b gcc-master "$HOME/deps/gcc32"
           git clone --depth=1 https://github.com/karlheinzL/AnyKernel3 "$HOME/deps/AnyKernel"
           git clone --depth=1 https://android.googlesource.com/platform/system/libufdt "$HOME/deps/libufdt"
+
       - name: Setup KernelSU-Next
         run: |
           rm -rf KernelSU-Next drivers/kernelsu
@@ -35,6 +36,7 @@ jobs:
           python3 -c 'p="include/linux/string.h"; s=open(p).read(); idx=s.rfind("#endif"); open(p,"w").write(s[:idx]+"\nstatic inline ssize_t strscpy_pad(char *d, const char *src, size_t c) { ssize_t w = strscpy(d, src, c); if (w >= 0 && (size_t)w < c - 1) memset(d + w + 1, 0, c - w - 1); return w; }\n"+s[idx:]) if "strscpy_pad" not in s else None'
           if [ -f drivers/kernelsu/supercall/dispatch.c ]; then sed -i '0,/#include <linux\//{s|#include <linux/|#include <linux/sched/task.h>\n#include <linux/|}' drivers/kernelsu/supercall/dispatch.c; fi
           if [ -f drivers/kernelsu/policy/uid_policy.c ]; then sed -i -e 's/\b__poll_t\b/unsigned int/g' -e 's/\bEPOLLIN\b/POLLIN/g' -e 's/\bEPOLLRDNORM\b/POLLRDNORM/g' drivers/kernelsu/policy/uid_policy.c; fi
+
       - name: Compile Kernel
         shell: bash
         run: |
@@ -76,10 +78,10 @@ jobs:
           EOF
           echo "v1.0" > "$HOME/deps/AnyKernel/version"
           grep -n "kernel\.string" "$HOME/deps/AnyKernel/anykernel.sh" || true
-            TANGGAL=$(date +"%Y%m%d-%H%M")
-            ZIP_NAME="surya-KarlheinzL-WGX-KSUN-${TANGGAL}.zip"
-            cd "$HOME/deps/AnyKernel"
-            zip -r9 "$GITHUB_WORKSPACE/${ZIP_NAME}" * -x .git README.md '*placeholder'
+          TANGGAL=$(date +"%Y%m%d-%H%M")
+          ZIP_NAME="surya-KarlheinzL-WGX-KSUN-${TANGGAL}.zip"
+          cd "$HOME/deps/AnyKernel"
+          zip -r9 "$GITHUB_WORKSPACE/${ZIP_NAME}" * -x .git README.md '*placeholder'
 
       - name: Upload Build Log
         if: always()
@@ -95,3 +97,24 @@ jobs:
         with:
           name: surya-KarlheinzL-WGX-KSUN
           path: surya-KarlheinzL-WGX-KSUN-*.zip
+
+      - name: Upload Zip to Telegram
+        if: success()
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          ZIP_FILE=$(ls surya-KarlheinzL-WGX-KSUN-*.zip | head -n 1)
+          COMMIT_MSG=$(git log -1 --pretty=format:"%s" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+          COMMIT_HASH=$(git rev-parse --short HEAD)
+          BRANCH="${{ github.ref_name }}"
+          DATE=$(TZ=Asia/Jakarta date +"%d %b %Y - %H:%M WIB")
+
+          CAPTION=$(printf "<b>New Kernel Build Ready</b>\n<b>Kernel:</b> KarlHeinzL WGX KSUN\n<b>Device:</b> Poco X3 NFC (surya)\n<b>Branch:</b> <code>%s</code>\n<b>Commit:</b> <code>%s</code> — %s\n<b>Date:</b> %s" \
+            "$BRANCH" "$COMMIT_HASH" "$COMMIT_MSG" "$DATE")
+
+          curl -sS -F document=@"${ZIP_FILE}" \
+            -F chat_id="${TG_CHAT_ID}" \
+            -F parse_mode="HTML" \
+            -F caption="${CAPTION}" \
+            "https://api.telegram.org/bot${TG_TOKEN}/sendDocument"
