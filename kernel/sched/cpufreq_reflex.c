@@ -720,7 +720,7 @@ static int rfx_kthread_create(struct rfx_policy *rfx_pol)
 		return PTR_ERR(thread);
 	}
 
-	ret = sched_setattr_nocheck(thread, &attr);
+	ret = sched_setattr(thread, &attr);
 	if (ret) {
 		kthread_stop(thread);
 		pr_warn("%s: failed to set SCHED_DEADLINE\n", __func__);
