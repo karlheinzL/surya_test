@@ -11,9 +11,8 @@ jobs:
       - name: 1. Ambil Source Kernel (StormBreaker v8)
         uses: actions/checkout@v4
         with:
-         ref: v8-custom
-         fetch-depth: 1
-         
+          fetch-depth: 1
+
       - name: 2. Install Paket Pendukung
         run: |
           sudo apt-get update
@@ -79,3 +78,27 @@ jobs:
         with:
           name: Karlheinz-Kernel-v1-Surya-Flashable
           path: Karlheinz-Kernel-v1-Surya.zip # <-- Pastikan sama persis dengan nama zip di atas
+
+      - name: 7. Upload Zip ke Telegram
+        if: success()
+        env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: |
+          ZIP_FILE="Karlheinz-Kernel-v1-Surya.zip"
+          COMMIT_MSG=$(git log -1 --pretty=format:"%s" | sed 's/&/\&amp;/g; s/</\&lt;/g; s/>/\&gt;/g')
+          COMMIT_HASH=$(git rev-parse --short HEAD)
+          BRANCH="${{ github.ref_name }}"
+          DATE=$(TZ=Asia/Jakarta date +"%d %b %Y - %H:%M WIB")
+
+          CAPTION="<b>New Kernel Build Ready</b>
+          <b>Device:</b> Poco X3 NFC (surya)
+          <b>Branch:</b> <code>${BRANCH}</code>
+          <b>Commit:</b> <code>${COMMIT_HASH}</code> — ${COMMIT_MSG}
+          <b>Date:</b> ${DATE}"
+
+          curl -sS -F document=@"${ZIP_FILE}" \
+            -F chat_id="${TG_CHAT_ID}" \
+            -F parse_mode="HTML" \
+            -F caption="${CAPTION}" \
+            "https://api.telegram.org/bot${TG_TOKEN}/sendDocument"
