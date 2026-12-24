@@ -113,8 +113,9 @@ jobs:
           CAPTION=$(printf "<b>New Kernel Build Ready</b>\n<b>Kernel:</b> KarlHeinzL WGX KSUN\n<b>Device:</b> Poco X3 NFC (surya)\n<b>Branch:</b> <code>%s</code>\n<b>Commit:</b> <code>%s</code> — %s\n<b>Date:</b> %s" \
             "$BRANCH" "$COMMIT_HASH" "$COMMIT_MSG" "$DATE")
 
-          curl -sS -F document=@"${ZIP_FILE}" \
-            -F chat_id="${TG_CHAT_ID}" \
-            -F parse_mode="HTML" \
-            -F caption="${CAPTION}" \
+          curl -sS \
+            -F document=@"${ZIP_FILE}" \
+            --form-string chat_id="${TG_CHAT_ID}" \
+            --form-string parse_mode="HTML" \
+            --form-string caption="${CAPTION}" \
             "https://api.telegram.org/bot${TG_TOKEN}/sendDocument"
