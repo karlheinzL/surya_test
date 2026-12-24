@@ -73,7 +73,7 @@
  * GHz, around where the device settles under load; 1000 would hold a
  * stalled six-CPU policy at fmax.
  */
-#define RFX_LATENCY_WEIGHT_DEF	550
+#define RFX_LATENCY_WEIGHT_DEF	200
 #define RFX_LATENCY_WEIGHT_LIM	100000
 
 struct rfx_tunables {
@@ -630,8 +630,10 @@ static ssize_t latency_weight_store(struct gov_attr_set *attr_set,
 
 	WRITE_ONCE(tunables->latency_weight, weight);
 
-	list_for_each_entry(rfx_pol, &attr_set->policy_list, tunables_hook)
+	list_for_each_entry(rfx_pol, &attr_set->policy_list, tunables_hook) {
 		rfx_speed_floors(rfx_pol);
+		WRITE_ONCE(rfx_pol->limits_changed, true);
+	}
 
 	return count;
 }
