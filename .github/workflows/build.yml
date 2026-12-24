@@ -33,6 +33,7 @@ jobs:
           if [ -f drivers/kernelsu/policy/allowlist.c ]; then sed -i '0,/#include <linux\//{s|#include <linux/|#include <linux/sched/task.h>\n#include <linux/|}' drivers/kernelsu/policy/allowlist.c; fi
           python3 -c 'p="include/linux/string.h"; s=open(p).read(); idx=s.rfind("#endif"); open(p,"w").write(s[:idx]+"\nstatic inline ssize_t strscpy_pad(char *d, const char *src, size_t c) { ssize_t w = strscpy(d, src, c); if (w >= 0 && (size_t)w < c - 1) memset(d + w + 1, 0, c - w - 1); return w; }\n"+s[idx:]) if "strscpy_pad" not in s else None'
           if [ -f drivers/kernelsu/supercall/dispatch.c ]; then sed -i '0,/#include <linux\//{s|#include <linux/|#include <linux/sched/task.h>\n#include <linux/|}' drivers/kernelsu/supercall/dispatch.c; fi
+          if [ -f drivers/kernelsu/policy/uid_policy.c ]; then sed -i -e 's/\b__poll_t\b/unsigned int/g' -e 's/\bEPOLLIN\b/POLLIN/g' -e 's/\bEPOLLRDNORM\b/POLLRDNORM/g' drivers/kernelsu/policy/uid_policy.c; fi
       - name: Compile Kernel
         shell: bash
         run: |
