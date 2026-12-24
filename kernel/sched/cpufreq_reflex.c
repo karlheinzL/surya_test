@@ -488,7 +488,9 @@ static void rfx_update_single_freq(struct update_util_data *hook, u64 time,
 		return;
 
 	if (rfx_pol->policy->fast_switch_enabled) {
-		cpufreq_driver_fast_switch(rfx_pol->policy, next_f);
+		next_f = cpufreq_driver_fast_switch(rfx_pol->policy, next_f);
+		if (next_f)
+			rfx_pol->policy->cur = next_f;
 	} else {
 		raw_spin_lock(&rfx_pol->update_lock);
 		rfx_deferred_update(rfx_pol);
@@ -538,10 +540,13 @@ rfx_update_shared(struct update_util_data *hook, u64 time, unsigned int flags)
 		if (!rfx_update_next_freq(rfx_pol, time, next_f))
 			goto unlock;
 
-		if (rfx_pol->policy->fast_switch_enabled)
-			cpufreq_driver_fast_switch(rfx_pol->policy, next_f);
-		else
+		if (rfx_pol->policy->fast_switch_enabled) {
+			next_f = cpufreq_driver_fast_switch(rfx_pol->policy, next_f);
+			if (next_f)
+				rfx_pol->policy->cur = next_f;
+		} else {
 			rfx_deferred_update(rfx_pol);
+		}
 	}
 unlock:
 	raw_spin_unlock(&rfx_pol->update_lock);
