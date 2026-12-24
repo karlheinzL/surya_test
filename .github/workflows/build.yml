@@ -5,6 +5,7 @@ on:
     branches:
       - v8-ksun
       - kheinz-opt-uapi7
+      - kheinz-beta
   workflow_dispatch:
 
 jobs:
