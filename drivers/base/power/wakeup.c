@@ -23,6 +23,10 @@
 //2020.04.27 add longcheer fengxingqiang "recording wakeup reason"
 #include <linux/wakeup_reason.h>
 #include "power.h"
+#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+#include "boeffla_wl_blocker.h"
+#endif
+
 
 /*
  * If set, the suspend/hibernate code will abort transitions to a sleep state
@@ -540,6 +544,16 @@ static void wakeup_source_activate(struct wakeup_source *ws)
 			"unregistered wakeup source\n"))
 		return;
 
+	#ifdef CONFIG_BOEFFLA_WL_BLOCKER
+	if (wl_blocker_active && ws->name) {
+		char wl_name[128];
+
+		snprintf(wl_name, sizeof(wl_name), ";%s;", ws->name);
+		if (strstr(list_wl_search, wl_name))
+			return;
+	}
+#endif
+	
 	ws->active = true;
 	ws->active_count++;
 	ws->last_time = ktime_get();
