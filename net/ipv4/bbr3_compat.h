@@ -88,7 +88,7 @@ static inline void tcp_snd_cwnd_set(struct tcp_sock *tp, u32 val)
  * ------------------------------------------------------------------------ */
 #ifndef HAVE_GET_RANDOM_U32_BELOW
 #ifdef HAVE_PRANDOM_U32_MAX
-#include <linux/prandom.h>
+// #include <linux/prandom.h>
 #define get_random_u32_below(x) prandom_u32_max(x)
 #else
 #error "need either get_random_u32_below() or prandom_u32_max()"
