@@ -763,8 +763,11 @@ static inline u32 tcp_time_stamp_raw(void)
 static inline void tcp_mstamp_refresh(struct tcp_sock *tp)
 {
 	u64 val = tcp_clock_us();
+	u64 val_ns = val * NSEC_PER_USEC;
 
-	tp->tcp_clock_cache = val * NSEC_PER_USEC;
+	if (val_ns > tp->tcp_wstamp_ns)
+		tp->tcp_wstamp_ns = val_ns;
+	tp->tcp_clock_cache = val_ns;
 	if (val > tp->tcp_mstamp)
 		tp->tcp_mstamp = val;
 }

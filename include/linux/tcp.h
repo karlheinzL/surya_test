@@ -236,6 +236,7 @@ struct tcp_sock {
 /* RTT measurement */
 	u64	tcp_mstamp;	/* most recent packet received/sent */
 	u64	tcp_clock_cache; /* cached tcp_clock_ns() for BBRv3 EDT */
+	u64 tcp_wstamp_ns;
 	u32	srtt_us;	/* smoothed round trip time << 3 in usecs */
 	u32	mdev_us;	/* medium deviation			*/
 	u32	mdev_max_us;	/* maximal mdev for the last rtt period	*/
